@@ -1,0 +1,46 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama-server
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ./ollama_data:/root/.ollama
+    environment:
+      - OLLAMA_KEEP_ALIVE=5m        # Otomatis unload model dari VRAM kalau nganggur 5 menit (biar GPU lega)
+      - OLLAMA_MAX_LOADED_MODELS=1  # Batasi maksimal 1 model di VRAM biar nggak bentrok
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    # Model tersedia di UI setelah di-pull; Ollama memuat model ke memori saat digunakan.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        /bin/ollama serve &
+        server_pid=$$!
+        until ollama list >/dev/null 2>&1; do
+          if ! kill -0 "$$server_pid" 2>/dev/null; then
+            echo "Ollama server gagal dijalankan." >&2
+            exit 1
+          fi
+          sleep 1
+        done
+        for model in qwen3:1.7b deepseek-r1:1.5b gemma3:1b llama3.2:1b smollm2:1.7b; do
+          echo "Memastikan model $$model tersedia..."
+          ollama pull "$$model" || exit 1
+        done
+        wait "$$server_pid"
+  web:
+    build:
+      context: ./web
+    container_name: ollama-web
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - ollama

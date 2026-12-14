@@ -1,0 +1,23 @@
+# Ollama runtime data (includes private keys, model weights, and local history)
+/ollama_data/
+
+# Frontend dependencies and generated output
+/web/node_modules/
+/web/dist/
+/web/dist-ssr/
+/web/*.local
+
+# Local environment and editor files
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
